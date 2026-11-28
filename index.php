@@ -1,13 +1,35 @@
 <?php
 require __DIR__ . '/db.php';
 
-// Все сотрудники вместе с названием отдела и должности
+// Значения фильтров из адресной строки (0 = не выбрано)
+$departmentId = (int)($_GET['department'] ?? 0);
+$positionId = (int)($_GET['position'] ?? 0);
+
+// Справочники для выпадающих списков
+$departments = $pdo->query('SELECT id, name FROM departments ORDER BY name')->fetchAll();
+$positions = $pdo->query('SELECT id, name FROM positions ORDER BY name')->fetchAll();
+
+// Сотрудники с учетом фильтров
 $sql = 'SELECT e.*, d.name AS department, p.name AS position
         FROM employees e
         JOIN departments d ON d.id = e.department_id
         JOIN positions p ON p.id = e.position_id
-        ORDER BY e.id';
-$employees = $pdo->query($sql)->fetchAll();
+        WHERE 1 = 1';
+$params = [];
+
+if ($departmentId > 0) {
+    $sql .= ' AND e.department_id = :department';
+    $params['department'] = $departmentId;
+}
+if ($positionId > 0) {
+    $sql .= ' AND e.position_id = :position';
+    $params['position'] = $positionId;
+}
+
+$sql .= ' ORDER BY e.id';
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$employees = $stmt->fetchAll();
 
 // Вывод даты в формате ДД.ММ.ГГГГ
 function formatDate($date)
@@ -30,6 +52,29 @@ function e($text)
 <body>
     <h1>Учет сотрудников</h1>
 
+    <form method="get" action="index.php">
+        <label>Отдел:
+            <select name="department">
+                <option value="0">Все отделы</option>
+                <?php foreach ($departments as $d): ?>
+                    <option value="<?= $d['id'] ?>" <?= $d['id'] == $departmentId ? 'selected' : '' ?>><?= e($d['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label>Должность:
+            <select name="position">
+                <option value="0">Все должности</option>
+                <?php foreach ($positions as $p): ?>
+                    <option value="<?= $p['id'] ?>" <?= $p['id'] == $positionId ? 'selected' : '' ?>><?= e($p['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <button type="submit">Применить</button>
+        <a href="index.php">Сбросить</a>
+    </form>
+
     <table border="1" cellpadding="6" cellspacing="0">
         <thead>
             <tr>
@@ -48,7 +93,7 @@ function e($text)
         <tbody>
         <?php if (empty($employees)): ?>
             <tr>
-                <td colspan="10">Сотрудников пока нет</td>
+                <td colspan="10">Сотрудников не найдено</td>
             </tr>
         <?php else: ?>
             <?php foreach ($employees as $emp): ?>
