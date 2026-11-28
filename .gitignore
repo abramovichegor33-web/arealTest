@@ -1,0 +1,10 @@
+# База данных SQLite
+*.sqlite
+*.sqlite3
+*.db
+
+# Служебные файлы редакторов и ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
