@@ -1,15 +1,21 @@
 <?php
 require __DIR__ . '/db.php';
 
-// Значения фильтров из адресной строки (0 = не выбрано)
+// Функция нижнего регистра для кириллицы (LOWER в SQLite ее не поддерживает)
+$pdo->sqliteCreateFunction('mb_lower', function ($text) {
+    return mb_strtolower((string)$text, 'UTF-8');
+}, 1);
+
+// Значения фильтров и поиска из адресной строки
 $departmentId = (int)($_GET['department'] ?? 0);
 $positionId = (int)($_GET['position'] ?? 0);
+$search = trim($_GET['search'] ?? '');
 
 // Справочники для выпадающих списков
 $departments = $pdo->query('SELECT id, name FROM departments ORDER BY name')->fetchAll();
 $positions = $pdo->query('SELECT id, name FROM positions ORDER BY name')->fetchAll();
 
-// Сотрудники с учетом фильтров
+// Сотрудники с учетом фильтров и поиска
 $sql = 'SELECT e.*, d.name AS department, p.name AS position
         FROM employees e
         JOIN departments d ON d.id = e.department_id
@@ -24,6 +30,10 @@ if ($departmentId > 0) {
 if ($positionId > 0) {
     $sql .= ' AND e.position_id = :position';
     $params['position'] = $positionId;
+}
+if ($search !== '') {
+    $sql .= ' AND mb_lower(e.full_name) LIKE :search';
+    $params['search'] = '%' . mb_strtolower($search, 'UTF-8') . '%';
 }
 
 $sql .= ' ORDER BY e.id';
@@ -52,7 +62,13 @@ function e($text)
 <body>
     <h1>Учет сотрудников</h1>
 
+    <p><a href="create.php">Добавить сотрудника</a></p>
+
     <form method="get" action="index.php">
+        <label>ФИО:
+            <input type="text" name="search" value="<?= e($search) ?>" placeholder="Поиск по ФИО">
+        </label>
+
         <label>Отдел:
             <select name="department">
                 <option value="0">Все отделы</option>
