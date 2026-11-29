@@ -24,11 +24,8 @@ function maskPhone(value) {
         return '';
     }
     var result = '+7 (' + d.substring(0, 3);
-    if (d.length >= 3) {
-        result += ')';
-    }
     if (d.length > 3) {
-        result += ' ' + d.substring(3, 6);
+        result += ") " + d.substring(3, 6);
     }
     if (d.length > 6) {
         result += '-' + d.substring(6, 8);

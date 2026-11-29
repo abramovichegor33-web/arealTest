@@ -6,6 +6,21 @@ function e($text)
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 
+// Проверка, что дата в формате ГГГГ-ММ-ДД и существует
+function validDate($date)
+{
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    return $d && $d->format('Y-m-d') === $date;
+}
+
+// Проверка, что запись есть в справочнике
+function recordExists($pdo, $table, $id)
+{
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM ' . $table . ' WHERE id = :id');
+    $stmt->execute(['id' => (int)$id]);
+    return $stmt->fetchColumn() > 0;
+}
+
 // Ищем сотрудника по id
 $id = (int)($_GET['id'] ?? 0);
 $stmt = $pdo->prepare('SELECT * FROM employees WHERE id = :id');
@@ -42,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($data['full_name'] === '') {
         $errors[] = 'Введите ФИО';
     }
-    if ($data['birth_date'] === '') {
+    if (!validDate($data['birth_date'])) {
         $errors[] = 'Укажите дату рождения';
     }
     if (!preg_match('/^\d{4} \d{6}$/', $data['passport'])) {
@@ -54,16 +69,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($data['address'] === '') {
         $errors[] = 'Введите адрес проживания';
     }
-    if ((int)$data['department_id'] <= 0) {
+    if (!recordExists($pdo, 'departments', $data['department_id'])) {
         $errors[] = 'Выберите отдел';
     }
-    if ((int)$data['position_id'] <= 0) {
+    if (!recordExists($pdo, 'positions', $data['position_id'])) {
         $errors[] = 'Выберите должность';
     }
     if (!is_numeric($data['salary']) || $data['salary'] < 0) {
         $errors[] = 'Зарплата должна быть числом не меньше 0';
     }
-    if ($data['hire_date'] === '') {
+    if (!validDate($data['hire_date'])) {
         $errors[] = 'Укажите дату принятия на работу';
     }
 
@@ -102,19 +117,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <title>Редактирование сотрудника</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <h1>Редактирование сотрудника</h1>
 
     <?php if ($errors): ?>
-        <ul>
+        <ul class="errors">
             <?php foreach ($errors as $error): ?>
                 <li><?= e($error) ?></li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
 
-    <form method="post" action="edit.php?id=<?= $id ?>">
+    <form class="card" method="post" action="edit.php?id=<?= $id ?>">
         <p>
             <label>ФИО:<br>
                 <input type="text" name="full_name" value="<?= e($data['full_name']) ?>" required>

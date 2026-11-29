@@ -1,11 +1,6 @@
 <?php
 require __DIR__ . '/db.php';
 
-// Функция нижнего регистра для кириллицы (LOWER в SQLite ее не поддерживает)
-$pdo->sqliteCreateFunction('mb_lower', function ($text) {
-    return mb_strtolower((string)$text, 'UTF-8');
-}, 1);
-
 // Значения фильтров и поиска из адресной строки
 $departmentId = (int)($_GET['department'] ?? 0);
 $positionId = (int)($_GET['position'] ?? 0);
@@ -31,15 +26,18 @@ if ($positionId > 0) {
     $sql .= ' AND e.position_id = :position';
     $params['position'] = $positionId;
 }
-if ($search !== '') {
-    $sql .= ' AND mb_lower(e.full_name) LIKE :search';
-    $params['search'] = '%' . mb_strtolower($search, 'UTF-8') . '%';
-}
 
 $sql .= ' ORDER BY e.id';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $employees = $stmt->fetchAll();
+
+// Поиск по части ФИО без учета регистра
+if ($search !== '') {
+    $employees = array_filter($employees, function ($emp) use ($search) {
+        return mb_stripos($emp['full_name'], $search, 0, 'UTF-8') !== false;
+    });
+}
 
 // Вывод даты в формате ДД.ММ.ГГГГ
 function formatDate($date)
@@ -58,13 +56,14 @@ function e($text)
 <head>
     <meta charset="UTF-8">
     <title>Учет сотрудников</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <h1>Учет сотрудников</h1>
 
-    <p><a href="create.php">Добавить сотрудника</a></p>
+    <p><a class="btn" href="create.php">Добавить сотрудника</a></p>
 
-    <form method="get" action="index.php">
+    <form class="filters" method="get" action="index.php">
         <label>ФИО:
             <input type="text" name="search" value="<?= e($search) ?>" placeholder="Поиск по ФИО">
         </label>
@@ -91,7 +90,7 @@ function e($text)
         <a href="index.php">Сбросить</a>
     </form>
 
-    <table border="1" cellpadding="6" cellspacing="0">
+    <table>
         <thead>
             <tr>
                 <th>ФИО</th>
@@ -114,7 +113,7 @@ function e($text)
             </tr>
         <?php else: ?>
             <?php foreach ($employees as $emp): ?>
-            <tr>
+            <tr class="<?= $emp['is_fired'] ? 'fired' : '' ?>">
                 <td><?= e($emp['full_name']) ?></td>
                 <td><?= formatDate($emp['birth_date']) ?></td>
                 <td><?= e($emp['passport']) ?></td>
@@ -124,13 +123,13 @@ function e($text)
                 <td><?= e($emp['position']) ?></td>
                 <td><?= number_format($emp['salary'], 2, ',', ' ') ?></td>
                 <td><?= formatDate($emp['hire_date']) ?></td>
-                <td><?= $emp['is_fired'] ? 'Уволен' : '' ?></td>
-                <td>
+                <td><?php if ($emp['is_fired']): ?><span class="badge">Уволен</span><?php endif; ?></td>
+                <td class="actions">
                     <?php if (!$emp['is_fired']): ?>
                         <a href="edit.php?id=<?= $emp['id'] ?>">Редактировать</a>
                         <form method="post" action="fire.php" style="display:inline" onsubmit="return confirm('Уволить сотрудника?')">
                             <input type="hidden" name="id" value="<?= $emp['id'] ?>">
-                            <button type="submit">Уволить</button>
+                            <button type="submit" class="danger">Уволить</button>
                         </form>
                     <?php endif; ?>
                 </td>
