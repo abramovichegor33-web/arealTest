@@ -104,12 +104,13 @@ function e($text)
                 <th>Зарплата</th>
                 <th>Дата приема</th>
                 <th>Статус</th>
+                <th>Действия</th>
             </tr>
         </thead>
         <tbody>
         <?php if (empty($employees)): ?>
             <tr>
-                <td colspan="10">Сотрудников не найдено</td>
+                <td colspan="11">Сотрудников не найдено</td>
             </tr>
         <?php else: ?>
             <?php foreach ($employees as $emp): ?>
@@ -124,6 +125,11 @@ function e($text)
                 <td><?= number_format($emp['salary'], 2, ',', ' ') ?></td>
                 <td><?= formatDate($emp['hire_date']) ?></td>
                 <td><?= $emp['is_fired'] ? 'Уволен' : '' ?></td>
+                <td>
+                    <?php if (!$emp['is_fired']): ?>
+                        <a href="edit.php?id=<?= $emp['id'] ?>">Редактировать</a>
+                    <?php endif; ?>
+                </td>
             </tr>
             <?php endforeach; ?>
         <?php endif; ?>
