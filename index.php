@@ -128,6 +128,10 @@ function e($text)
                 <td>
                     <?php if (!$emp['is_fired']): ?>
                         <a href="edit.php?id=<?= $emp['id'] ?>">Редактировать</a>
+                        <form method="post" action="fire.php" style="display:inline" onsubmit="return confirm('Уволить сотрудника?')">
+                            <input type="hidden" name="id" value="<?= $emp['id'] ?>">
+                            <button type="submit">Уволить</button>
+                        </form>
                     <?php endif; ?>
                 </td>
             </tr>
