@@ -107,12 +107,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </p>
         <p>
             <label>Серия и номер паспорта:<br>
-                <input type="text" name="passport" value="<?= e($data['passport']) ?>" placeholder="1234 567890" required>
+                <input type="text" name="passport" data-mask="passport" value="<?= e($data['passport']) ?>" placeholder="1234 567890" maxlength="11" required>
             </label>
         </p>
         <p>
             <label>Телефон:<br>
-                <input type="text" name="phone" value="<?= e($data['phone']) ?>" placeholder="+7 (999) 123-45-67" required>
+                <input type="text" name="phone" data-mask="phone" value="<?= e($data['phone']) ?>" placeholder="+7 (999) 123-45-67" maxlength="18" required>
             </label>
         </p>
         <p>
@@ -153,5 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <button type="submit">Сохранить</button>
         <a href="index.php">Отмена</a>
     </form>
+
+    <script src="mask.js"></script>
 </body>
 </html>
