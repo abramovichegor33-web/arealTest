@@ -1,5 +1,5 @@
 <?php
-// Подключение к базе данных SQLite и создание таблиц
+// Подключение к базе данных SQLite, создание таблиц и справочников
 
 $dbFile = __DIR__ . '/employees.sqlite';
 
@@ -13,6 +13,9 @@ try {
 
     // Создаем таблицы, если их еще нет
     $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
+
+    // Заполняем справочники отделов и должностей (повторно не дублируются)
+    $pdo->exec(file_get_contents(__DIR__ . '/seed.sql'));
 } catch (PDOException $e) {
     die('Ошибка базы данных: ' . $e->getMessage());
 }
